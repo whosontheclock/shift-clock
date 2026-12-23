@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shift Clock: See Who Does What in Your Workday</title>
+<style>
+:root{--ink:#1b1529;--card:#f4f7f4;--rule:#c3cfc8;--ai:#4b33a8}
+*{box-sizing:border-box}
+body{margin:0;background:#dfe7e2;color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1080px;margin:0 auto;padding:28px 18px 48px}
+h1{margin:0 0 6px;font-size:30px;line-height:1.15}
+.lead{margin:0 0 22px;max-width:62ch}
+.cols{display:grid;gap:22px;grid-template-columns:minmax(0,1fr) 420px;align-items:start}
+.card{background:var(--card);border-top:3px solid var(--ink);padding:18px}
+label{font-weight:600}
+input,select{font:inherit;width:100%;padding:9px;border:1px solid #7b8a82;background:#fff;color:var(--ink)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 92px 168px 44px;gap:8px;margin-top:8px}
+.head{font-size:13px;font-weight:600;margin-top:16px}
+button{font:inherit;font-weight:600;padding:9px 14px;border:1px solid var(--ink);background:#fff;color:var(--ink);cursor:pointer}
+button.main{background:var(--ai);border-color:var(--ai);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #c8792b;outline-offset:2px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+#out svg{display:block;width:100%;height:auto}
+.note{font-size:14px;color:#3f4a44}
+.x{padding:9px 0;width:44px}
+a{color:var(--ai)}
+#sheet{display:none}
+@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.head{display:none}.row{grid-template-columns:minmax(0,1fr) 84px 44px;border-top:1px solid var(--rule);padding-top:10px}.row input:first-child{grid-column:1/-1}.row select{grid-column:1}.row input[type=number]{grid-column:2}.row .x{grid-column:3}}
+@media print{body{background:#fff}main{padding:0}.noprint{display:none!important}.cols{display:block}.card{background:none;border:0;padding:0}
+body.blank main{display:none}body.blank #sheet{display:block}
+#sheet table{width:100%;border-collapse:collapse;margin-top:12px}#sheet th,#sheet td{border:1px solid #555;padding:9px;text-align:left}#sheet td{height:34px}#sheet .c{width:64px;text-align:center}}
+</style>
+</head>
+<body>
+<main>
+<h1>Shift Clock</h1>
+<p class="lead">List what you do in a day, about how long it takes and who does it. The clock shows where AI and robots fit into your shift, and how much is still you. What you type stays on this page.</p>
+<div class="cols">
+<section class="card noprint" aria-label="Your tasks">
+<label for="title">Name of the job or shift</label>
+<input id="title" maxlength="40" value="Coffee shop morning">
+<div class="row head" aria-hidden="true"><span>Task</span><span>Minutes</span><span>Who does it</span><span></span></div>
+<div id="rows"></div>
+<div class="btns"><button type="button" class="main" id="add">Add a task</button><button type="button" id="clear">Start over</button></div>
+<p class="note" id="sum" aria-live="polite"></p>
+</section>
+<section class="card" aria-label="Your clock">
+<div id="out"></div>
+<div class="btns noprint"><button type="button" id="png">Save as picture</button><button type="button" id="svg">Save as SVG</button><button type="button" id="blank">Print a blank sheet</button></div>
+</section>
+</div>
+<p class="note noprint">The first example is made up. For real jobs, <a href="https://whosontheclock.com/">Who's On The Clock?</a> has a clock for more than 900 of them, with sources.</p>
+</main>
+<div id="sheet"><h1>Track Your Shift</h1><p>Name or job: ______________________________ &nbsp; Date: ______________</p><p>Write down each thing you do and about how long it takes. Then mark who does it.</p><table><thead><tr><th>Task</th><th class="c">Minutes</th><th class="c">Me</th><th class="c">Me, with AI</th><th class="c">AI</th><th class="c">Robot</th></tr></thead><tbody id="lines"></tbody></table><p>Which task took longer than you expected? Which one would you keep even if a machine could do it?</p></div>
+<script src="clock.js"></script>
+<script>
+(function () {
+  var S = window.ShiftClock, $ = function (id) { return document.getElementById(id); };
+  var tasks = [
+    { name: "Make drinks", minutes: 200, by: "human" },
+    { name: "Take orders at the counter", minutes: 90, by: "human" },
+    { name: "Phone and app orders", minutes: 60, by: "ai" },
+    { name: "Write the weekly schedule", minutes: 30, by: "with" },
+    { name: "Clean and restock", minutes: 70, by: "human" },
+    { name: "Mop the floor", minutes: 30, by: "robot" }
+  ];
+  function show() {
+    var t = S.totals(tasks);
+    $("out").innerHTML = S.draw(tasks, { title: $("title").value || "My shift" });
+    $("sum").textContent = t.all ? S.time(t.all) + " in all. AI or a robot is part of " + S.time(t.all - t.human) + "." : "Add a task with some minutes to see the clock.";
+  }
+  function rows(focus) {
+    var box = $("rows"); box.textContent = "";
+    tasks.forEach(function (t, i) {
+      var r = document.createElement("div"); r.className = "row";
+      var n = document.createElement("input"); n.value = t.name; n.placeholder = "What you do"; n.setAttribute("aria-label", "Task " + (i + 1)); n.oninput = function () { t.name = n.value; show(); };
+      var m = document.createElement("input"); m.type = "number"; m.min = 0; m.max = 1440; m.step = 5; m.value = t.minutes; m.setAttribute("aria-label", "Minutes for task " + (i + 1)); m.oninput = function () { t.minutes = Math.min(1440, Number(m.value) || 0); show(); };
+      var w = document.createElement("select"); w.setAttribute("aria-label", "Who does task " + (i + 1));
+      [["human", "Me"], ["with", "Me, with AI"], ["ai", "AI"], ["robot", "A robot"]].forEach(function (o) { var e = document.createElement("option"); e.value = o[0]; e.textContent = o[1]; w.appendChild(e); });
+      w.value = t.by; w.onchange = function () { t.by = w.value; show(); };
+      var x = document.createElement("button"); x.type = "button"; x.className = "x"; x.textContent = "\u00d7"; x.setAttribute("aria-label", "Remove task " + (i + 1)); x.onclick = function () { tasks.splice(i, 1); rows(); show(); };
+      r.append(n, m, w, x); box.appendChild(r); if (focus === i) n.focus();
+    });
+  }
+  function save(url, name) { var a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
+  function file(ext) { return ($("title").value || "my shift").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-shift-clock." + ext; }
+  function svgUrl() { return URL.createObjectURL(new Blob([$("out").innerHTML], { type: "image/svg+xml" })); }
+  $("title").oninput = show;
+  $("add").onclick = function () { tasks.push({ name: "", minutes: 30, by: "human" }); rows(tasks.length - 1); show(); };
+  $("clear").onclick = function () { tasks = [{ name: "", minutes: 60, by: "human" }]; $("title").value = ""; rows(0); show(); };
+  $("svg").onclick = function () { save(svgUrl(), file("svg")); };
+  $("png").onclick = function () {
+    var i = new Image(), u = svgUrl();
+    i.onload = function () { var c = document.createElement("canvas"); c.width = 1260; c.height = 1530; c.getContext("2d").drawImage(i, 0, 0, 1260, 1530); save(c.toDataURL("image/png"), file("png")); URL.revokeObjectURL(u); };
+    i.src = u;
+  };
+  $("blank").onclick = function () { document.body.classList.add("blank"); window.print(); document.body.classList.remove("blank"); };
+  for (var k = 0, h = ""; k < 14; k++) h += '<tr><td></td><td class="c"></td><td class="c"></td><td class="c"></td><td class="c"></td><td class="c"></td></tr>';
+  $("lines").innerHTML = h;
+  rows(); show();
+})();
+</script>
+</body>
+</html>
