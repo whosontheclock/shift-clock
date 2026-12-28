@@ -15,10 +15,9 @@ Type in your tasks and the minutes they take. Pick who does each one. The clock 
 
 ## <img src="img/spark.svg" width="26" alt=""> Try It
 
-1. Click the green **Code** button above, then **Download ZIP**.
-2. Unzip it and open `index.html`.
+**[Open Shift Clock in your browser](https://whosontheclock.github.io/shift-clock/)**
 
-That's all. There's nothing to install, and it works without the internet.
+Want your own copy, or have a classroom with shaky Wi-Fi? Click the green **Code** button above, then **Download ZIP**. Unzip it and open `index.html`. There's nothing to install, and it works without the internet.
 
 ## <img src="img/shield.svg" width="26" alt=""> What You Type Stays With You
 
